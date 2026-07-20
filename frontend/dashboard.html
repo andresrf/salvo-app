@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Salvo — Dashboard</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="salvo.css">
+<style>
+  /* ===== DASHBOARD (direction E) ===== */
+  .content { padding: 22px 32px 40px; max-width: 1340px; margin: 0 auto; }
+
+  /* metric strip */
+  .metric-strip {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 1px; background: var(--line);
+    border: 0.5px solid var(--line); border-radius: 8px;
+    overflow: hidden; margin-bottom: 22px;
+  }
+  .metric {
+    background: var(--panel); padding: 13px 16px;
+  }
+  .metric .label {
+    font-size: 13px; color: var(--fg-3); text-transform: uppercase;
+    letter-spacing: 0.06em; margin-bottom: 7px;
+  }
+  .metric .value { font-family: var(--mono); font-size: 25px; font-weight: 500; line-height: 1; }
+  .metric .value .unit { font-size: 15px; color: var(--fg-3); }
+  .metric .sub { font-size: 13px; color: var(--fg-4); margin-top: 5px; }
+  .metric .sub.up { color: var(--mint); }
+
+  /* stacked body */
+  .panel + .panel { margin-top: 16px; }
+
+  /* ---- DAG panel (horizontal flow) ---- */
+  .dag-panel { padding: 16px 18px 18px; }
+  .dag-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .dag-head .title { font-size: 15px; font-weight: 600; }
+  .dag-legend { display: flex; gap: 14px; font-size: 13px; color: var(--fg-3); }
+  .dag-legend span { display: flex; align-items: center; gap: 5px; }
+  .dag-legend .k { width: 7px; height: 7px; border-radius: 50%; }
+  .k.mint { background: var(--mint); }
+  .k.amber { background: var(--amber); }
+  .k.red { background: var(--red); }
+
+  .dag-flow { display: flex; align-items: stretch; }
+  .dag-stage { flex: 1; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  .stage-tag {
+    font-family: var(--mono); font-size: 12px; color: var(--fg-4);
+    text-transform: uppercase; letter-spacing: 0.12em; padding-left: 2px;
+  }
+
+  .flow-link-h {
+    align-self: flex-end; margin-bottom: 30px; width: 38px; height: 2px; flex-shrink: 0;
+    background: rgba(93,202,165,0.22); position: relative; overflow: hidden;
+  }
+  .flow-link-h::before {
+    content: ''; position: absolute; top: 0; bottom: 0; left: -19px; right: -19px;
+    background: repeating-linear-gradient(90deg, var(--mint) 0 5px, transparent 5px 17px);
+    animation: flowright 1s linear infinite;
+  }
+  @keyframes flowright { to { transform: translateX(17px); } }
+  .flow-link-h.src { background: rgba(127,119,221,0.22); }
+  .flow-link-h.src::before { background: repeating-linear-gradient(90deg, var(--violet-2) 0 5px, transparent 5px 17px); }
+
+  .node {
+    background: var(--panel-2);
+    border: 0.5px solid rgba(93,202,165,0.30);
+    border-radius: 10px; padding: 12px 12px;
+    cursor: pointer; transition: border-color .15s, transform .15s;
+  }
+  .node:hover { transform: translateY(-1px); border-color: rgba(93,202,165,0.55); }
+  .node .nrow { display: flex; align-items: center; gap: 8px; }
+  .node .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); flex-shrink: 0; box-shadow: 0 0 6px rgba(93,202,165,0.7); }
+  .node .name { font-family: var(--mono); font-size: 14px; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .node .spark { width: 100%; height: 22px; display: block; margin: 9px 0 8px; }
+  .node .meta { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 13px; color: var(--fg-3); }
+  .node .meta b { color: var(--fg-2); font-weight: 500; }
+
+  .node.kind-src { border-color: rgba(127,119,221,0.30); }
+  .node.kind-src .dot { background: var(--violet-2); box-shadow: 0 0 6px rgba(175,169,236,0.7); }
+  .node.kind-src .stat { color: var(--violet-2); }
+
+  /* ---- agent activity (dense, full width) ---- */
+  .stream-panel { padding: 14px 0 4px; }
+  .stream-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 18px 12px; border-bottom: 0.5px solid var(--line-soft);
+  }
+  .stream-head .title { font-size: 15px; font-weight: 600; }
+  .stream-head .count { font-family: var(--mono); font-size: 13px; color: var(--fg-4); white-space: nowrap; }
+  .stream { }
+  .ev {
+    display: grid; grid-template-columns: 72px 86px 1fr; align-items: center; gap: 16px;
+    padding: 10px 18px; border-bottom: 0.5px solid var(--line-soft);
+  }
+  .ev:last-child { border-bottom: none; }
+  .ev .etime { font-family: var(--mono); font-size: 13px; color: var(--fg-4); }
+  .ev .etag {
+    font-family: var(--mono); font-size: 12px; padding: 2px 7px; border-radius: 4px;
+    text-transform: uppercase; letter-spacing: 0.04em; text-align: center; justify-self: start;
+  }
+  .etag.fix { background: rgba(29,158,117,0.14); color: var(--mint); }
+  .etag.pr { background: rgba(127,119,221,0.16); color: var(--violet-3); }
+  .etag.mem { background: rgba(175,169,236,0.12); color: var(--violet-2); }
+  .ev .etext { font-size: 14.5px; color: var(--fg-2); line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ev .etext b { color: var(--fg); font-weight: 500; }
+  .ev .etext .c { font-family: var(--mono); color: var(--fg-3); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 48 48" fill="none">
+        <ellipse cx="14" cy="16" rx="10" ry="3.5" fill="#5DCAA5" opacity="0.4"/>
+        <ellipse cx="24" cy="24" rx="10" ry="3.5" fill="#5DCAA5"/>
+        <ellipse cx="34" cy="32" rx="10" ry="3.5" fill="#5DCAA5" opacity="0.4"/>
+      </svg>
+      <div>
+        <div class="brand-name">Salvo</div>
+        <div class="brand-env">local · main</div>
+      </div>
+    </div>
+
+    <div class="nav-section-label">Workspace</div>
+    <a class="nav-item active" href="dashboard.html"><i class="ti ti-layout-dashboard"></i>Dashboard</a>
+    <a class="nav-item" href="incidents.html"><i class="ti ti-alert-circle"></i>Incidents</a>
+    <a class="nav-item" href="memory.html"><i class="ti ti-database"></i>Memory</a>
+
+    <div class="nav-section-label" style="margin-top: 24px;">Configure</div>
+    <a class="nav-item" href="connectors.html"><i class="ti ti-plug"></i>Connectors</a>
+    <a class="nav-item" href="settings.html"><i class="ti ti-settings"></i>Settings</a>
+
+    <div class="nav-spacer"></div>
+    <div class="nav-footer"><span class="status-dot" id="ws-dot"></span><span id="ws-status">WebSocket connected</span></div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1>Dashboard</h1>
+        <p>Live topology · all pipelines healthy</p>
+      </div>
+      <div class="topbar-right">
+        <span class="clock" id="clock">14:23:08</span>
+        <div class="live-pill"><span class="pulse"></span>Live</div>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- metric strip -->
+      <div class="metric-strip">
+        <div class="metric">
+          <div class="label">Memory</div>
+          <div class="value">50</div>
+          <div class="sub">cases indexed</div>
+        </div>
+        <div class="metric">
+          <div class="label">MTTR</div>
+          <div class="value">8.4<span class="unit">s</span></div>
+          <div class="sub up">↓ 23% this week</div>
+        </div>
+        <div class="metric">
+          <div class="label">Resolved today</div>
+          <div class="value">12</div>
+          <div class="sub">11 auto · 1 PR</div>
+        </div>
+        <div class="metric">
+          <div class="label">Active incidents</div>
+          <div class="value">0</div>
+          <div class="sub">last 24h: 12</div>
+        </div>
+      </div>
+
+      <!-- DAG (horizontal flow) -->
+      <section class="panel dag-panel">
+        <div class="dag-head">
+          <span class="title">Data flow topology</span>
+          <div class="dag-legend">
+            <span><i class="k mint"></i>healthy</span>
+            <span><i class="k amber"></i>at risk</span>
+            <span><i class="k red"></i>failed</span>
+          </div>
+        </div>
+
+        <div class="dag-flow">
+          <div class="dag-stage">
+            <div class="stage-tag">source</div>
+            <div class="node kind-src">
+              <div class="nrow"><span class="dot"></span><span class="name">external_sync</span></div>
+              <svg class="spark" viewBox="0 0 300 24" preserveAspectRatio="none"><polyline points="0,14 30,12 60,15 90,9 120,13 150,7 180,11 210,8 240,12 270,6 300,10" fill="none" stroke="#AFA9EC" stroke-width="1.3"/></svg>
+              <div class="meta"><span><b>1.8k</b> req</span><span><b>142</b>ms</span></div>
+            </div>
+          </div>
+
+          <div class="flow-link-h src"></div>
+
+          <div class="dag-stage">
+            <div class="stage-tag">stage · bronze</div>
+            <div class="node">
+              <div class="nrow"><span class="dot"></span><span class="name">bronze_ingest</span></div>
+              <svg class="spark" viewBox="0 0 300 24" preserveAspectRatio="none"><polyline points="0,16 30,12 60,14 90,10 120,11 150,8 180,13 210,9 240,7 270,10 300,6" fill="none" stroke="#5DCAA5" stroke-width="1.3"/></svg>
+              <div class="meta"><span><b>1.2M</b> rows</span><span><b>4.3</b>s</span></div>
+            </div>
+          </div>
+
+          <div class="flow-link-h"></div>
+
+          <div class="dag-stage">
+            <div class="stage-tag">stage · silver</div>
+            <div class="node">
+              <div class="nrow"><span class="dot"></span><span class="name">silver_transform</span></div>
+              <svg class="spark" viewBox="0 0 300 24" preserveAspectRatio="none"><polyline points="0,12 30,14 60,10 90,13 120,9 150,12 180,8 210,11 240,7 270,9 300,8" fill="none" stroke="#5DCAA5" stroke-width="1.3"/></svg>
+              <div class="meta"><span><b>980K</b> rows</span><span><b>6.1</b>s</span></div>
+            </div>
+          </div>
+
+          <div class="flow-link-h"></div>
+
+          <div class="dag-stage">
+            <div class="stage-tag">stage · gold</div>
+            <div class="node">
+              <div class="nrow"><span class="dot"></span><span class="name">gold_aggregate</span></div>
+              <svg class="spark" viewBox="0 0 300 24" preserveAspectRatio="none"><polyline points="0,15 30,11 60,13 90,9 120,12 150,7 180,10 210,8 240,11 270,6 300,9" fill="none" stroke="#5DCAA5" stroke-width="1.3"/></svg>
+              <div class="meta"><span><b>42K</b> rows</span><span><b>2.7</b>s</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- agent activity (dense, full width) -->
+      <section class="panel stream-panel">
+        <div class="stream-head">
+          <span class="title">Agent activity</span>
+          <span class="count">live · last 6h</span>
+        </div>
+        <div class="stream">
+          <div class="ev"><span class="etime">14:18:22</span><span class="etag pr">PR</span><span class="etext">PR generated for <b>silver_transform</b> · <span class="c">null_spike</span> · case_049</span></div>
+          <div class="ev"><span class="etime">13:51:04</span><span class="etag fix">AUTO-FIX</span><span class="etext">Applied to <b>bronze_ingest</b> · <span class="c">retry w/ backoff</span> · case_048</span></div>
+          <div class="ev"><span class="etime">13:22:47</span><span class="etag mem">MEMORY</span><span class="etext">Case written · <span class="c">case_047</span> · upstream_delay</span></div>
+          <div class="ev"><span class="etime">12:45:11</span><span class="etag fix">AUTO-FIX</span><span class="etext">Applied to <b>gold_aggregate</b> · <span class="c">cluster restart</span> · case_046</span></div>
+          <div class="ev"><span class="etime">11:33:50</span><span class="etag pr">PR</span><span class="etext">PR generated for <b>silver_transform</b> · <span class="c">schema_drift</span> · case_045</span></div>
+          <div class="ev"><span class="etime">10:09:31</span><span class="etag mem">MEMORY</span><span class="etext">Case written · <span class="c">case_044</span> · dedup_keys</span></div>
+          <div class="ev"><span class="etime">09:14:02</span><span class="etag fix">AUTO-FIX</span><span class="etext">Applied to <b>external_sync</b> · <span class="c">credential refresh</span> · case_043</span></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+  // live clock
+  (function () {
+    const el = document.getElementById('clock');
+    function tick() {
+      const d = new Date();
+      el.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()]
+        .map(n => String(n).padStart(2, '0')).join(':');
+    }
+    tick(); setInterval(tick, 1000);
+  })();
+</script>
+<script src="live.js"></script>
+</body>
+</html>

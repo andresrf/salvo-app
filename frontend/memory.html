@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Salvo — Memory</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="salvo.css">
+<style>
+  /* ===== MEMORY (direction E) ===== */
+  .content { padding: 22px 32px 48px; }
+
+  .summary-row { display: grid; grid-template-columns: 240px 1fr 320px; gap: 16px; margin-bottom: 20px; align-items: stretch; }
+  .scard { padding: 16px 18px; display: flex; flex-direction: column; }
+  .scard .lbl { font-size: 13px; color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
+
+  .total .val { font-family: var(--mono); font-size: 46px; font-weight: 500; line-height: 1; }
+  .total .sub { font-size: 14px; color: var(--fg-3); margin-top: 9px; }
+  .total .sub .add { color: var(--mint); }
+
+  .growth-svg { width: 100%; height: 70px; margin-top: auto; }
+  .growth-axis { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 13px; color: var(--fg-4); margin-top: 4px; }
+
+  /* hotspots */
+  .hot-row { display: grid; grid-template-columns: 116px 1fr 30px; align-items: center; gap: 10px; margin-bottom: 9px; }
+  .hot-row:last-child { margin-bottom: 0; }
+  .hot-name { font-family: var(--mono); font-size: 13px; color: var(--fg-2); }
+  .hot-bar-track { height: 9px; background: rgba(255,255,255,0.05); border-radius: 3px; overflow: hidden; }
+  .hot-bar { height: 100%; border-radius: 3px; }
+  .hot-count { font-family: var(--mono); font-size: 13px; color: var(--fg-3); text-align: right; }
+
+  /* search */
+  .search-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; margin-bottom: 12px; }
+  .search-bar i { font-size: 16px; color: var(--fg-3); }
+  .search-input { background: transparent; border: none; outline: none; color: var(--fg); font-size: 15px; flex: 1; font-family: var(--sans); }
+  .search-input::placeholder { color: var(--fg-3); }
+  .filters { display: flex; gap: 6px; }
+  .chip { font-size: 13px; padding: 3px 10px; background: rgba(255,255,255,0.04); color: var(--fg-2); border: 0.5px solid var(--line); border-radius: 100px; cursor: pointer; font-family: var(--mono); }
+  .chip.active { background: rgba(127,119,221,0.15); color: var(--violet-3); border-color: rgba(127,119,221,0.3); }
+
+  /* table */
+  .table { overflow: hidden; }
+  .thead, .trow {
+    display: grid;
+    grid-template-columns: 96px 1fr 154px 120px 88px 38px;
+    gap: 16px; align-items: center;
+  }
+  .thead { padding: 10px 16px; border-bottom: 0.5px solid var(--line); font-size: 13px; color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.05em; }
+  .trow { padding: 11px 16px; border-bottom: 0.5px solid var(--line-soft); font-size: 15px; }
+  .trow:last-child { border-bottom: none; }
+  .trow:hover { background: rgba(255,255,255,0.02); }
+  .c-id { font-family: var(--mono); color: var(--fg-3); font-size: 14px; }
+  .c-sum { color: var(--fg); }
+  .c-fix { font-family: var(--mono); font-size: 13px; color: var(--violet-2); display: flex; align-items: center; gap: 8px; }
+  .c-fix .fbar { height: 5px; border-radius: 2px; background: rgba(127,119,221,0.5); }
+  .c-auth { color: var(--fg-2); font-size: 14px; }
+  .c-date { color: var(--fg-3); font-size: 14px; }
+  .replay {
+    width: 26px; height: 26px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    border: 0.5px solid var(--line); color: var(--fg-3); cursor: pointer;
+    background: transparent;
+  }
+  .replay:hover { border-color: rgba(127,119,221,0.5); color: var(--violet-2); background: rgba(127,119,221,0.08); }
+  .replay i { font-size: 16px; }
+
+  .trow.new { background: rgba(29,158,117,0.04); }
+  .trow.new .c-id { color: var(--mint); }
+  .new-badge { font-size: 12px; padding: 1px 6px; background: rgba(29,158,117,0.2); color: var(--mint); border-radius: 100px; font-family: var(--mono); margin-left: 7px; }
+  .trow.dim { opacity: 0.55; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 48 48" fill="none">
+        <ellipse cx="14" cy="16" rx="10" ry="3.5" fill="#5DCAA5" opacity="0.4"/>
+        <ellipse cx="24" cy="24" rx="10" ry="3.5" fill="#5DCAA5"/>
+        <ellipse cx="34" cy="32" rx="10" ry="3.5" fill="#5DCAA5" opacity="0.4"/>
+      </svg>
+      <div>
+        <div class="brand-name">Salvo</div>
+        <div class="brand-env">local · main</div>
+      </div>
+    </div>
+
+    <div class="nav-section-label">Workspace</div>
+    <a class="nav-item" href="dashboard.html"><i class="ti ti-layout-dashboard"></i>Dashboard</a>
+    <a class="nav-item" href="incidents.html"><i class="ti ti-alert-circle"></i>Incidents</a>
+    <a class="nav-item active" href="memory.html"><i class="ti ti-database"></i>Memory</a>
+
+    <div class="nav-section-label" style="margin-top: 24px;">Configure</div>
+    <a class="nav-item" href="connectors.html"><i class="ti ti-plug"></i>Connectors</a>
+    <a class="nav-item" href="settings.html"><i class="ti ti-settings"></i>Settings</a>
+
+    <div class="nav-spacer"></div>
+    <div class="nav-footer"><span class="status-dot" id="ws-dot"></span><span id="ws-status">WebSocket connected</span></div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1>Memory</h1>
+        <p>Institutional knowledge of resolved incidents</p>
+      </div>
+      <div class="topbar-right">
+        <span class="clock" id="clock">14:23:42</span>
+        <div class="live-pill"><span class="pulse"></span>Live</div>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- SUMMARY -->
+      <div class="summary-row">
+        <div class="panel scard total">
+          <div class="lbl">Total cases</div>
+          <div class="val">51</div>
+          <div class="sub"><span class="add">+1 just added</span> · 50 baseline</div>
+        </div>
+
+        <div class="panel scard">
+          <div class="lbl">Memory growth · last 30 days</div>
+          <svg class="growth-svg" viewBox="0 0 600 70" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="grad" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stop-color="#7F77DD" stop-opacity="0.3"/>
+                <stop offset="100%" stop-color="#7F77DD" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <path d="M 0,66 L 40,63 L 80,58 L 120,53 L 160,48 L 200,42 L 240,36 L 280,31 L 320,27 L 360,23 L 400,19 L 440,15 L 480,12 L 520,9 L 560,6 L 600,3 L 600,70 L 0,70 Z" fill="url(#grad)"/>
+            <path d="M 0,66 L 40,63 L 80,58 L 120,53 L 160,48 L 200,42 L 240,36 L 280,31 L 320,27 L 360,23 L 400,19 L 440,15 L 480,12 L 520,9 L 560,6 L 600,3" stroke="#AFA9EC" stroke-width="1.5" fill="none"/>
+            <circle cx="600" cy="3" r="3" fill="#CECBF6"/>
+          </svg>
+          <div class="growth-axis"><span>10</span><span>51 cases</span></div>
+        </div>
+
+        <div class="panel scard">
+          <div class="lbl">Failure hotspots · by stage</div>
+          <div class="hot-row">
+            <span class="hot-name">silver_transform</span>
+            <div class="hot-bar-track"><div class="hot-bar" style="width:100%; background:linear-gradient(90deg,#E24B4A,#F09595);"></div></div>
+            <span class="hot-count">19</span>
+          </div>
+          <div class="hot-row">
+            <span class="hot-name">bronze_ingest</span>
+            <div class="hot-bar-track"><div class="hot-bar" style="width:74%; background:linear-gradient(90deg,#d98f4a,#FAC775);"></div></div>
+            <span class="hot-count">14</span>
+          </div>
+          <div class="hot-row">
+            <span class="hot-name">gold_aggregate</span>
+            <div class="hot-bar-track"><div class="hot-bar" style="width:58%; background:linear-gradient(90deg,#8a7fd0,#AFA9EC);"></div></div>
+            <span class="hot-count">11</span>
+          </div>
+          <div class="hot-row">
+            <span class="hot-name">external_sync</span>
+            <div class="hot-bar-track"><div class="hot-bar" style="width:37%; background:linear-gradient(90deg,#5a76b0,#7F77DD);"></div></div>
+            <span class="hot-count">7</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEARCH -->
+      <div class="panel search-bar">
+        <i class="ti ti-search"></i>
+        <input class="search-input" type="text" placeholder="Search by symptom, pipeline, fix type, or author...">
+        <div class="filters">
+          <span class="chip active">all</span>
+          <span class="chip">schema_patch</span>
+          <span class="chip">retry</span>
+          <span class="chip">cluster_resize</span>
+        </div>
+      </div>
+
+      <!-- TABLE -->
+      <div class="panel table">
+        <div class="thead">
+          <div>Case</div><div>Summary</div><div>Fix type</div><div>Resolved by</div><div>Date</div><div></div>
+        </div>
+
+        <div class="trow new">
+          <div class="c-id">case_051<span class="new-badge">new</span></div>
+          <div class="c-sum">Schema drift on silver_transform — unexpected co2_offset_kg column</div>
+          <div class="c-fix"><span class="fbar" style="width:30px;"></span>schema_patch</div>
+          <div class="c-auth">pipeline_agent</div>
+          <div class="c-date">just now</div>
+          <button class="replay" title="Replay trace"><i class="ti ti-player-play"></i></button>
+        </div>
+        <div class="trow">
+          <div class="c-id">case_050</div>
+          <div class="c-sum">Null spike in bronze_ingest after upstream API redeploy</div>
+          <div class="c-fix"><span class="fbar" style="width:18px;"></span>retry_backoff</div>
+          <div class="c-auth">vanessa.li</div>
+          <div class="c-date">2h ago</div>
+          <button class="replay" title="Replay trace"><i class="ti ti-player-play"></i></button>
+        </div>
+        <div class="trow">
+          <div class="c-id">case_049</div>
+          <div class="c-sum">OOM in gold_aggregate — partition skew on region column</div>
+          <div class="c-fix"><span class="fbar" style="width:12px;"></span>cluster_resize</div>
+          <div class="c-auth">marco.fernandez</div>
+          <div class="c-date">5h ago</div>
+          <button class="replay" title="Replay trace"><i class="ti ti-player-play"></i></button>
+        </div>
+        <div class="trow">
+          <div class="c-id">case_048</div>
+          <div class="c-sum">External API timeout on external_sync — provider rate limit hit</div>
+          <div class="c-fix"><span class="fbar" style="width:18px;"></span>retry_backoff</div>
+          <div class="c-auth">andres.morales</div>
+          <div class="c-date">yesterday</div>
+          <button class="replay" title="Replay trace"><i class="ti ti-player-play"></i></button>
+        </div>
+        <div class="trow">
+          <div class="c-id">case_047</div>
+          <div class="c-sum">Corrupt parquet partition in bronze_ingest</div>
+          <div class="c-fix"><span class="fbar" style="width:9px;"></span>partition_skip</div>
+          <div class="c-auth">vanessa.li</div>
+          <div class="c-date">2d ago</div>
+          <button class="replay" title="Replay trace"><i class="ti ti-player-play"></i></button>
+        </div>
+        <div class="trow">
+          <div class="c-id">case_046</div>
+          <div class="c-sum">Cast failure on silver_transform — string to decimal</div>
+          <div class="c-fix"><span class="fbar" style="width:30px;"></span>schema_patch</div>
+          <div class="c-auth">marco.fernandez</div>
+          <div class="c-date">3d ago</div>
+          <button class="replay" title="Replay trace"><i class="ti ti-player-play"></i></button>
+        </div>
+        <div class="trow">
+          <div class="c-id">case_045</div>
+          <div class="c-sum">Expired credential on external_sync</div>
+          <div class="c-fix"><span class="fbar" style="width:8px;"></span>credential_refresh</div>
+          <div class="c-auth">andres.morales</div>
+          <div class="c-date">3d ago</div>
+          <button class="replay" title="Replay trace"><i class="ti ti-player-play"></i></button>
+        </div>
+        <div class="trow">
+          <div class="c-id">case_044</div>
+          <div class="c-sum">Duplicate keys in gold_aggregate dedup logic</div>
+          <div class="c-fix"><span class="fbar" style="width:10px;"></span>code_fix</div>
+          <div class="c-auth">vanessa.li</div>
+          <div class="c-date">4d ago</div>
+          <button class="replay" title="Replay trace"><i class="ti ti-player-play"></i></button>
+        </div>
+        <div class="trow">
+          <div class="c-id">case_043</div>
+          <div class="c-sum">Upstream delay on bronze_ingest — source SLA missed</div>
+          <div class="c-fix"><span class="fbar" style="width:18px;"></span>retry_backoff</div>
+          <div class="c-auth">marco.fernandez</div>
+          <div class="c-date">4d ago</div>
+          <button class="replay" title="Replay trace"><i class="ti ti-player-play"></i></button>
+        </div>
+        <div class="trow">
+          <div class="c-id">case_042</div>
+          <div class="c-sum">Schema drift on bronze_ingest — column type changed</div>
+          <div class="c-fix"><span class="fbar" style="width:30px;"></span>schema_patch</div>
+          <div class="c-auth">andres.morales</div>
+          <div class="c-date">5d ago</div>
+          <button class="replay" title="Replay trace"><i class="ti ti-player-play"></i></button>
+        </div>
+        <div class="trow dim">
+          <div class="c-id">case_041</div>
+          <div class="c-sum">Source contract evolved without notification</div>
+          <div class="c-fix"><span class="fbar" style="width:30px;"></span>schema_patch</div>
+          <div class="c-auth">andres.morales</div>
+          <div class="c-date">5d ago</div>
+          <button class="replay" title="Replay trace"><i class="ti ti-player-play"></i></button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script>
+  (function () {
+    const el = document.getElementById('clock');
+    function tick() {
+      const d = new Date();
+      el.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()]
+        .map(n => String(n).padStart(2, '0')).join(':');
+    }
+    tick(); setInterval(tick, 1000);
+  })();
+
+  document.querySelectorAll('.chip').forEach(c => {
+    c.addEventListener('click', () => {
+      document.querySelectorAll('.chip').forEach(x => x.classList.remove('active'));
+      c.classList.add('active');
+    });
+  });
+</script>
+<script src="live.js"></script>
+</body>
+</html>

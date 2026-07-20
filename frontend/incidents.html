@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Salvo — Incidents</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="salvo.css">
+<style>
+  /* ===== INCIDENTS — guided 3-step flow with progressive disclosure ===== */
+  .content { padding: 24px 32px 56px; max-width: 1080px; margin: 0 auto; }
+
+  /* step labels */
+  .step-label { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
+  .step-label .num {
+    width: 19px; height: 19px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 11px; color: var(--fg-3);
+    border: 0.5px solid var(--line-soft); background: transparent;
+  }
+  .step-label .txt { font-size: 12px; font-weight: 600; color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.08em; }
+  .step-label .hint { font-size: 12px; color: var(--fg-4); margin-left: 2px; }
+  .step-label .rule { flex: 1; height: 0.5px; background: var(--line-soft); }
+  .step-label.hot { margin-bottom: 14px; }
+  .step-label.hot .num {
+    width: 26px; height: 26px; font-size: 14px;
+    border-color: rgba(127,119,221,0.55); background: rgba(127,119,221,0.16); color: var(--violet-3);
+  }
+  .step-label.hot .txt { font-size: 16px; color: var(--fg); letter-spacing: 0.05em; }
+  .step-label.hot .hint { font-size: 13px; color: var(--violet-2); }
+  .step-label.hot .rule { background: rgba(127,119,221,0.3); }
+  .step-gap { height: 36px; }
+
+  /* ---------- STEP 1 · WHAT HAPPENED ---------- */
+  .ctx-bar {
+    display: flex; align-items: center; gap: 14px;
+    padding: 10px 16px;
+    background: rgba(226,75,74,0.035);
+    border: 0.5px solid rgba(226,75,74,0.16);
+    border-left: 2px solid rgba(226,75,74,0.6);
+    border-radius: 8px;
+  }
+  .ctx-bar > i.lead { font-size: 16px; color: rgba(240,149,149,0.7); flex-shrink: 0; }
+  .ctx-main { min-width: 0; flex: 1; }
+  .ctx-title { font-size: 15px; font-weight: 500; color: var(--fg-2); }
+  .ctx-title .err { color: rgba(240,149,149,0.8); font-family: var(--mono); font-size: 13px; font-weight: 400; margin-left: 8px; }
+  .ctx-sub { font-size: 13px; color: var(--fg-3); margin-top: 2px; }
+  .ctx-sub .mono { font-family: var(--mono); color: rgba(240,149,149,0.75); }
+  .blast { display: flex; align-items: center; gap: 0; flex-shrink: 0; }
+  .bn { display: flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 6px; border: 0.5px solid var(--line); background: var(--panel-2); }
+  .bn .bd { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .bn .bnm { font-family: var(--mono); font-size: 12px; color: var(--fg-3); white-space: nowrap; }
+  .bn.ok { opacity: 0.55; }
+  .bn.ok .bd { background: var(--mint); }
+  .bn.fail { border-color: rgba(226,75,74,0.5); background: rgba(226,75,74,0.1); }
+  .bn.fail .bd { background: var(--red); box-shadow: 0 0 6px var(--red); animation: pulse 1.3s infinite; }
+  .bn.fail .bnm { color: var(--red-2); }
+  .bn.risk { border-color: rgba(250,199,117,0.45); background: rgba(250,199,117,0.08); }
+  .bn.risk .bd { background: var(--amber); }
+  .bn.risk .bnm { color: var(--amber); }
+  .blink { width: 14px; height: 1px; background: var(--line); flex-shrink: 0; }
+  .blink.broken { background: repeating-linear-gradient(90deg, var(--red) 0 3px, transparent 3px 6px); }
+
+  /* ---------- STEP 2 · REVIEW & APPROVE (the only expanded block) ---------- */
+  .hero {
+    background: linear-gradient(180deg, rgba(127,119,221,0.13), rgba(127,119,221,0.04));
+    border: 1px solid rgba(127,119,221,0.5);
+    border-radius: 14px; overflow: hidden;
+    box-shadow: 0 12px 48px rgba(127,119,221,0.13), 0 2px 12px rgba(0,0,0,0.4);
+  }
+  .hero-top { display: grid; grid-template-columns: 1fr 310px; }
+  .hero-left { padding: 22px 24px; }
+  .hero-fix { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+  .hero-fix .fx { font-family: var(--mono); font-size: 26px; color: var(--fg); font-weight: 500; }
+  .hero-fix .tag { font-family: var(--mono); font-size: 12px; color: var(--violet-2); background: rgba(127,119,221,0.18); padding: 3px 9px; border-radius: 5px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .hero-rationale { font-size: 15px; color: var(--fg-2); line-height: 1.65; max-width: 600px; }
+  .hero-rationale .mono { font-family: var(--mono); color: var(--violet-2); }
+  .hero-stats { display: flex; gap: 36px; margin-top: 20px; }
+  .hero-stats .k { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-3); }
+  .hero-stats .v { font-family: var(--mono); font-size: 19px; margin-top: 5px; }
+  .hero-stats .v.conf { color: var(--mint); }
+  .hero-stats .v.risk { color: var(--amber); }
+  .hero-stats .v.src { color: var(--violet-2); }
+
+  .hero-actions {
+    background: rgba(127,119,221,0.06);
+    border-left: 0.5px solid rgba(127,119,221,0.25);
+    padding: 22px 22px; display: flex; flex-direction: column; gap: 10px; justify-content: center;
+  }
+  .hero-actions .gate { font-size: 13.5px; color: var(--fg-3); line-height: 1.5; margin-bottom: 6px; display: flex; gap: 7px; }
+  .hero-actions .gate i { color: var(--amber); font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .btn { font-size: 15px; font-family: var(--sans); padding: 11px 16px; border-radius: 8px; border: 0.5px solid var(--line); background: transparent; color: var(--fg-2); cursor: pointer; text-align: center; transition: all .12s; }
+  .btn:hover { border-color: rgba(255,255,255,0.25); color: var(--fg); }
+  .btn.primary { background: var(--violet); border-color: var(--violet); color: #fff; font-weight: 600; }
+  .btn.primary:hover { background: var(--violet-2); border-color: var(--violet-2); }
+  .btn-secondary-row { display: flex; gap: 8px; }
+  .btn-secondary-row .btn { flex: 1; padding: 9px 12px; font-size: 14px; }
+  .btn.ghost { color: var(--fg-3); }
+  .btn.ghost:hover { color: var(--red-2); border-color: rgba(226,75,74,0.4); }
+
+  /* collapsible diff inside hero */
+  details.hero-diff { border-top: 0.5px solid rgba(127,119,221,0.22); }
+  details.hero-diff > summary {
+    list-style: none; cursor: pointer;
+    display: flex; align-items: center; gap: 9px; padding: 13px 24px;
+    background: rgba(0,0,0,0.2);
+  }
+  details.hero-diff > summary::-webkit-details-marker { display: none; }
+  details.hero-diff > summary:hover .dt { color: var(--fg); }
+  .diff-head-chev { font-size: 16px; color: var(--fg-3); transition: transform .15s; }
+  details.hero-diff[open] .diff-head-chev { transform: rotate(90deg); }
+  .diff-head-icon { font-size: 16px; color: var(--mint); }
+  .diff-head .dt { font-size: 14px; color: var(--fg-2); font-weight: 500; transition: color .12s; }
+  .diff-head .dfile { font-family: var(--mono); font-size: 13px; color: var(--fg-3); margin-left: auto; }
+  .diff-head .pr-num { font-family: var(--mono); font-size: 13px; color: var(--mint); background: rgba(29,158,117,0.15); padding: 2px 9px; border-radius: 100px; }
+  .pr-diff { font-family: var(--mono); font-size: 14px; padding: 12px 0; line-height: 1.9; background: rgba(0,0,0,0.15); }
+  .pr-diff div { padding: 0 24px; }
+  .pr-diff .ctx-line { color: var(--fg-3); }
+  .pr-diff .del { background: rgba(226,75,74,0.1); color: var(--red-2); }
+  .pr-diff .add { background: rgba(29,158,117,0.1); color: var(--mint); }
+
+  /* ---------- STEP 3 · EVIDENCE (collapsed accordions) ---------- */
+  details.acc {
+    background: transparent; border: 0.5px solid var(--line-soft); border-radius: 8px;
+    margin-bottom: 8px; overflow: hidden;
+  }
+  details.acc[open] { background: var(--panel); border-color: var(--line); }
+  details.acc > summary {
+    list-style: none; cursor: pointer;
+    display: flex; align-items: center; gap: 11px; padding: 12px 16px;
+    transition: background .12s;
+  }
+  details.acc > summary::-webkit-details-marker { display: none; }
+  details.acc > summary:hover { background: rgba(255,255,255,0.02); }
+  .acc-chev { font-size: 16px; color: var(--fg-3); transition: transform .15s; flex-shrink: 0; }
+  details.acc[open] .acc-chev { transform: rotate(90deg); }
+  .acc-icon { font-size: 15px; color: var(--fg-3); flex-shrink: 0; }
+  .acc-title { font-size: 14px; font-weight: 500; color: var(--fg-2); }
+  .acc-meta { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--fg-4); }
+  details.acc[open] .acc-title { color: var(--fg); }
+  details.acc[open] .acc-icon { color: var(--violet-2); }
+  .acc-body { border-top: 0.5px solid var(--line-soft); padding: 15px 18px; }
+
+  /* reasoning trace */
+  .trace-sub { font-size: 13px; color: var(--fg-4); margin-bottom: 13px; }
+  .axis { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; color: var(--fg-4); padding: 0 0 6px 116px; border-bottom: 0.5px solid var(--line-soft); margin-bottom: 2px; }
+  .span { border-bottom: 0.5px solid var(--line-soft); }
+  .span:last-child { border-bottom: none; }
+  .span-row { display: grid; grid-template-columns: 116px 1fr; align-items: center; padding: 10px 0; cursor: pointer; }
+  .span-row:hover .span-name { color: var(--fg); }
+  .span-label { display: flex; align-items: center; gap: 8px; }
+  .span-label i.dot-i { font-size: 15px; color: var(--violet-2); }
+  .span-name { font-family: var(--mono); font-size: 14px; color: var(--fg-2); transition: color .12s; }
+  .span-chev { font-size: 15px; color: var(--fg-4); margin-left: auto; margin-right: 12px; transition: transform .15s; }
+  .span.open .span-chev { transform: rotate(90deg); }
+  .span-track { position: relative; height: 20px; }
+  .span-bar { position: absolute; top: 4px; height: 12px; border-radius: 4px;
+    background: linear-gradient(90deg, rgba(29,158,117,0.4), rgba(29,158,117,0.72));
+    border: 0.5px solid rgba(93,202,165,0.45); display: flex; align-items: center; padding: 0 6px; }
+  .span-bar .dur { font-family: var(--mono); font-size: 12px; color: #cdeee2; white-space: nowrap; }
+  .span-detail { display: none; padding: 2px 0 13px 116px; }
+  .span.open .span-detail { display: block; }
+  .detail-card { background: rgba(255,255,255,0.025); border: 0.5px solid var(--line-soft); border-radius: 8px; padding: 12px 14px; }
+  .detail-card .dlabel { font-size: 13px; color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+  .detail-card p { font-size: 14px; color: var(--fg); line-height: 1.6; }
+  .detail-card p .mono { font-family: var(--mono); color: var(--violet-2); }
+  .ev-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 13px; color: var(--fg-2); border-bottom: 0.5px solid var(--line-soft); }
+  .ev-row:last-child { border-bottom: none; }
+  .ev-row .cid { font-family: var(--mono); color: var(--fg-3); width: 64px; flex-shrink: 0; }
+  .ev-row .sim { font-family: var(--mono); color: var(--violet-3); margin-left: auto; }
+
+  /* similar cases — 3-up inside accordion */
+  .cases-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .case { border-radius: 8px; padding: 11px 13px; border: 0.5px solid var(--line); }
+  .case.top { background: rgba(127,119,221,0.08); border-color: rgba(127,119,221,0.35); }
+  .case .chead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+  .case .cid { font-family: var(--mono); font-size: 13px; color: var(--fg-3); }
+  .case .cid .used { font-size: 11px; color: var(--violet-2); background: rgba(127,119,221,0.18); padding: 1px 6px; border-radius: 100px; margin-left: 7px; letter-spacing: 0.04em; }
+  .case .sim { font-family: var(--mono); font-size: 13px; padding: 1px 8px; border-radius: 100px; background: rgba(127,119,221,0.18); color: var(--violet-3); }
+  .case .csum { font-size: 13.5px; color: var(--fg); line-height: 1.45; margin-bottom: 6px; }
+  .case .cmeta { font-size: 13px; color: var(--fg-3); }
+  .case .cmeta .a { color: var(--fg-2); }
+  .case .cmeta .ft { color: var(--violet-2); font-family: var(--mono); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 48 48" fill="none">
+        <ellipse cx="14" cy="16" rx="10" ry="3.5" fill="#5DCAA5" opacity="0.4"/>
+        <ellipse cx="24" cy="24" rx="10" ry="3.5" fill="#5DCAA5"/>
+        <ellipse cx="34" cy="32" rx="10" ry="3.5" fill="#5DCAA5" opacity="0.4"/>
+      </svg>
+      <div>
+        <div class="brand-name">Salvo</div>
+        <div class="brand-env">local · main</div>
+      </div>
+    </div>
+
+    <div class="nav-section-label">Workspace</div>
+    <a class="nav-item" href="dashboard.html"><i class="ti ti-layout-dashboard"></i>Dashboard</a>
+    <a class="nav-item active" href="incidents.html"><i class="ti ti-alert-circle"></i>Incidents<span class="badge">1</span></a>
+    <a class="nav-item" href="memory.html"><i class="ti ti-database"></i>Memory</a>
+
+    <div class="nav-section-label" style="margin-top: 24px;">Configure</div>
+    <a class="nav-item" href="connectors.html"><i class="ti ti-plug"></i>Connectors</a>
+    <a class="nav-item" href="settings.html"><i class="ti ti-settings"></i>Settings</a>
+
+    <div class="nav-spacer"></div>
+    <div class="nav-footer"><span class="status-dot" id="ws-dot"></span><span id="ws-status">WebSocket connected</span></div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1>Incidents</h1>
+        <p>1 active · 11 resolved today</p>
+      </div>
+      <div class="topbar-right">
+        <span class="clock" id="clock">14:23:14</span>
+        <div class="live-pill alert" style="white-space:nowrap;"><span class="pulse"></span>Awaiting review</div>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- ===== STEP 1 · WHAT HAPPENED ===== -->
+      <div class="step-label">
+        <span class="num">1</span>
+        <span class="txt">What happened</span>
+        <span class="rule"></span>
+      </div>
+
+      <div class="ctx-bar">
+        <i class="ti ti-alert-triangle lead"></i>
+        <div class="ctx-main">
+          <div class="ctx-title">silver_transform failed<span class="err">SchemaEvolutionError</span></div>
+          <div class="ctx-sub">unexpected column <span class="mono">co2_offset_kg</span> detected during transformation · inc_8x4a2k · 2.15s to diagnose</div>
+        </div>
+        <div class="blast">
+          <div class="bn ok"><span class="bd"></span><span class="bnm">bronze</span></div>
+          <div class="blink broken"></div>
+          <div class="bn fail"><span class="bd"></span><span class="bnm">silver</span></div>
+          <div class="blink broken"></div>
+          <div class="bn risk"><span class="bd"></span><span class="bnm">gold</span></div>
+        </div>
+      </div>
+
+      <div class="step-gap"></div>
+
+      <!-- ===== STEP 2 · REVIEW & APPROVE ===== -->
+      <div class="step-label hot">
+        <span class="num">2</span>
+        <span class="txt">Review &amp; approve the fix</span>
+        <span class="hint">— the only action needed from you</span>
+        <span class="rule"></span>
+      </div>
+
+      <section class="hero">
+        <div class="hero-top">
+          <div class="hero-left">
+            <div class="hero-fix">
+              <span class="fx">schema_patch</span>
+              <span class="tag">forward-compatible</span>
+            </div>
+            <p class="hero-rationale">Upstream added column <span class="mono">co2_offset_kg</span>. Apply an explicit cast to <span class="mono">DECIMAL(10,2)</span> with <span class="mono">mergeSchema=true</span> so the transform absorbs the new field without breaking downstream.</p>
+            <div class="hero-stats">
+              <div><div class="k">Confidence</div><div class="v conf">82%</div></div>
+              <div><div class="k">Risk level</div><div class="v risk">Medium</div></div>
+              <div><div class="k">Learned from</div><div class="v src">case_038</div></div>
+            </div>
+          </div>
+
+          <div class="hero-actions">
+            <div class="gate"><i class="ti ti-shield-half"></i><span>Below the auto-apply threshold — your approval is required.</span></div>
+            <button class="btn primary">Approve &amp; merge PR #247</button>
+            <div class="btn-secondary-row">
+              <button class="btn">Edit fix</button>
+              <button class="btn ghost">Reject</button>
+            </div>
+          </div>
+        </div>
+
+        <details class="hero-diff">
+          <summary>
+            <i class="ti ti-chevron-right diff-head-chev"></i>
+            <i class="ti ti-git-pull-request diff-head-icon"></i>
+            <span class="dt">View proposed change</span>
+            <span class="dfile">silver_transform/schema.yaml · +3 / −1</span>
+            <span class="pr-num">#247</span>
+          </summary>
+          <div class="pr-diff">
+            <div class="ctx-line">&nbsp;&nbsp;schema:</div>
+            <div class="del">- columns: [id, region, emissions_kg]</div>
+            <div class="add">+ columns: [id, region, emissions_kg, co2_offset_kg]</div>
+            <div class="add">+ cast: co2_offset_kg as DECIMAL(10,2)</div>
+            <div class="add">+ options: mergeSchema=true</div>
+          </div>
+        </details>
+      </section>
+
+      <div class="step-gap"></div>
+
+      <!-- ===== STEP 3 · EVIDENCE (optional deep-dive) ===== -->
+      <div class="step-label">
+        <span class="num">3</span>
+        <span class="txt">Evidence</span>
+        <span class="hint">— optional, expand if you want the agent's working</span>
+        <span class="rule"></span>
+      </div>
+
+      <details class="acc">
+        <summary>
+          <i class="ti ti-chevron-right acc-chev"></i>
+          <i class="ti ti-brain acc-icon"></i>
+          <span class="acc-title">Agent reasoning</span>
+          <span class="acc-meta">retrieve → analyze → classify → decide · 2.15s</span>
+        </summary>
+        <div class="acc-body">
+          <div class="trace-sub">click a span to inspect its detail</div>
+          <div class="axis"><span>0s</span><span>0.5s</span><span>1.0s</span><span>1.5s</span><span>2.0s</span></div>
+
+          <div class="span done" data-span>
+            <div class="span-row">
+              <div class="span-label"><i class="ti ti-search dot-i"></i><span class="span-name">retrieve</span></div>
+              <div class="span-track">
+                <div class="span-bar" style="left:0%; width:14.4%;"><span class="dur">0.31s</span></div>
+                <i class="ti ti-chevron-right span-chev"></i>
+              </div>
+            </div>
+            <div class="span-detail">
+              <div class="detail-card">
+                <div class="dlabel">3 cases recalled · vector search over 50 memories</div>
+                <div class="ev-row"><span class="cid">case_038</span><span>Schema drift — new upstream column</span><span class="sim">0.94</span></div>
+                <div class="ev-row"><span class="cid">case_022</span><span>Unexpected column → cast failure</span><span class="sim">0.87</span></div>
+                <div class="ev-row"><span class="cid">case_041</span><span>Source contract evolved silently</span><span class="sim">0.81</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="span done" data-span>
+            <div class="span-row">
+              <div class="span-label"><i class="ti ti-brain dot-i"></i><span class="span-name">analyze</span></div>
+              <div class="span-track">
+                <div class="span-bar" style="left:14.4%; width:57.7%;"><span class="dur">1.24s</span></div>
+                <i class="ti ti-chevron-right span-chev"></i>
+              </div>
+            </div>
+            <div class="span-detail">
+              <div class="detail-card">
+                <div class="dlabel">Hypothesis</div>
+                <p>Upstream schema added column <span class="mono">co2_offset_kg</span>. Pattern matches <span class="mono">case_038</span> resolved by a schema patch — same fix applies here.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="span done" data-span>
+            <div class="span-row">
+              <div class="span-label"><i class="ti ti-scale dot-i"></i><span class="span-name">classify</span></div>
+              <div class="span-track">
+                <div class="span-bar" style="left:72.1%; width:19.5%;"><span class="dur">0.42s</span></div>
+                <i class="ti ti-chevron-right span-chev"></i>
+              </div>
+            </div>
+            <div class="span-detail">
+              <div class="detail-card">
+                <div class="dlabel">Classification</div>
+                <p>Matched fix taxonomy <span class="mono">schema_patch</span>. Confidence 82% sits below the <span class="mono">0.90</span> auto-apply threshold and risk is <span class="mono">medium</span> → routed to human review.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="span done" data-span>
+            <div class="span-row">
+              <div class="span-label"><i class="ti ti-flag dot-i"></i><span class="span-name">decide</span></div>
+              <div class="span-track">
+                <div class="span-bar" style="left:91.6%; width:8.4%;"><span class="dur">0.18s</span></div>
+                <i class="ti ti-chevron-right span-chev"></i>
+              </div>
+            </div>
+            <div class="span-detail">
+              <div class="detail-card">
+                <div class="dlabel">Decision</div>
+                <p>Generate pull request for human review rather than auto-apply. Draft fix prepared from <span class="mono">case_038</span> resolution.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details class="acc">
+        <summary>
+          <i class="ti ti-chevron-right acc-chev"></i>
+          <i class="ti ti-database acc-icon"></i>
+          <span class="acc-title">Similar cases from memory</span>
+          <span class="acc-meta">3 cases · best match 0.94</span>
+        </summary>
+        <div class="acc-body">
+          <div class="cases-grid">
+            <div class="case top">
+              <div class="chead"><span class="cid">case_038<span class="used">used</span></span><span class="sim">0.94</span></div>
+              <p class="csum">Schema drift on silver_transform — new column added upstream by external provider</p>
+              <p class="cmeta">resolved by <span class="a">vanessa.li</span> · 12d ago · <span class="ft">schema_patch</span></p>
+            </div>
+            <div class="case">
+              <div class="chead"><span class="cid">case_022</span><span class="sim">0.87</span></div>
+              <p class="csum">Unexpected column in bronze table caused cast failure during silver transform</p>
+              <p class="cmeta">resolved by <span class="a">marco.fernandez</span> · 24d ago · <span class="ft">mergeSchema=true</span></p>
+            </div>
+            <div class="case">
+              <div class="chead"><span class="cid">case_041</span><span class="sim">0.81</span></div>
+              <p class="csum">Source contract evolved without notification, breaking downstream cast</p>
+              <p class="cmeta">resolved by <span class="a">andres.morales</span> · 5d ago · <span class="ft">schema_patch</span></p>
+            </div>
+          </div>
+        </div>
+      </details>
+
+    </div>
+  </main>
+</div>
+
+<script>
+  (function () {
+    const el = document.getElementById('clock');
+    function tick() {
+      const d = new Date();
+      el.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()]
+        .map(n => String(n).padStart(2, '0')).join(':');
+    }
+    tick(); setInterval(tick, 1000);
+  })();
+
+  document.querySelectorAll('[data-span] .span-row').forEach(row => {
+    row.addEventListener('click', () => row.closest('[data-span]').classList.toggle('open'));
+  });
+</script>
+<script src="live.js"></script>
+</body>
+</html>

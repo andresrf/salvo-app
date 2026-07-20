@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Salvo — Connectors</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="salvo.css">
+<style>
+  /* ===== CONNECTORS ===== */
+  .content { padding: 24px 32px 40px; max-width: 1180px; margin: 0 auto; }
+
+  /* summary strip */
+  .conn-summary { display: flex; gap: 28px; padding: 14px 18px; margin-bottom: 20px; }
+  .conn-summary .cs { display: flex; flex-direction: column; gap: 4px; }
+  .conn-summary .cs .n { font-family: var(--mono); font-size: 22px; font-weight: 500; line-height: 1; }
+  .conn-summary .cs .l { font-size: 13px; color: var(--fg-3); }
+  .conn-summary .cs.on .n { color: var(--mint); }
+
+  /* search + filter */
+  .search-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; margin-bottom: 24px; }
+  .search-bar i { font-size: 16px; color: var(--fg-3); }
+  .search-input { background: transparent; border: none; outline: none; color: var(--fg); font-size: 15px; flex: 1; font-family: var(--sans); }
+  .search-input::placeholder { color: var(--fg-3); }
+  .filter-tabs { display: flex; gap: 6px; }
+  .filter-chip { font-size: 13px; padding: 4px 12px; background: rgba(255,255,255,0.04); color: var(--fg-2); border: 0.5px solid var(--line); border-radius: 100px; cursor: pointer; font-family: var(--mono); transition: all .12s; }
+  .filter-chip.active { background: rgba(127,119,221,0.15); color: var(--violet-3); border-color: rgba(127,119,221,0.3); }
+
+  /* sections */
+  .section { margin-bottom: 26px; }
+  .section-label { font-size: 13px; color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 11px; }
+
+  /* connector grid */
+  .connectors-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .connector-card {
+    background: var(--panel); border: 0.5px solid var(--line); border-radius: 8px;
+    padding: 14px 16px; display: flex; align-items: center; gap: 14px;
+    transition: border-color .12s;
+  }
+  .connector-card:hover { border-color: rgba(255,255,255,0.16); }
+  .connector-card.is-connected { border-color: rgba(29,158,117,0.28); }
+  .connector-icon {
+    width: 38px; height: 38px; border-radius: 9px; flex-shrink: 0;
+    background: rgba(255,255,255,0.04); display: flex; align-items: center; justify-content: center; font-size: 19px;
+  }
+  .connector-icon.databricks { background: rgba(255,87,51,0.12); color: #FF7755; }
+  .connector-icon.snowflake { background: rgba(74,191,234,0.12); color: #4ABFEA; }
+  .connector-icon.dbt { background: rgba(255,105,79,0.12); color: #FF694F; }
+  .connector-icon.airflow { background: rgba(20,181,232,0.12); color: #14B5E8; }
+  .connector-icon.pagerduty { background: rgba(36,197,109,0.12); color: #24C56D; }
+  .connector-icon.slack { background: rgba(196,110,198,0.12); color: #C46EC6; }
+  .connector-icon.github { background: rgba(255,255,255,0.08); color: #fafafa; }
+  .connector-icon.jira { background: rgba(77,143,255,0.12); color: #4D8FFF; }
+  .connector-icon.datadog { background: rgba(183,136,227,0.15); color: #B788E3; }
+  .connector-icon.unity { background: rgba(255,138,76,0.12); color: #FF8A4C; }
+
+  .connector-info { flex: 1; min-width: 0; }
+  .connector-name { font-size: 16px; font-weight: 500; color: var(--fg); margin-bottom: 3px; }
+  .connector-desc { font-size: 13px; color: var(--fg-3); line-height: 1.4; }
+
+  .connector-action { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; flex-shrink: 0; }
+  .status-pill { font-size: 12px; padding: 3px 9px; border-radius: 100px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+  .status-pill.connected { background: rgba(29,158,117,0.15); color: var(--mint); }
+  .status-pill.disconnected { background: rgba(255,255,255,0.05); color: var(--fg-3); }
+  .status-pill.coming-soon { background: rgba(127,119,221,0.12); color: var(--violet-2); }
+
+  .btn { font-size: 13px; white-space: nowrap; padding: 6px 13px; background: rgba(255,255,255,0.06); color: var(--fg); border: 0.5px solid var(--line); border-radius: 6px; cursor: pointer; font-family: var(--sans); transition: all .12s; }
+  .btn:hover { border-color: rgba(255,255,255,0.25); }
+  .btn-primary { background: var(--mint); color: #05140e; border-color: var(--mint); font-weight: 600; }
+  .btn-primary:hover { background: #6fd9b5; }
+  .btn-disabled { color: var(--fg-4); cursor: not-allowed; border-color: var(--line-soft); }
+  .btn-disabled:hover { border-color: var(--line-soft); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 48 48" fill="none">
+        <ellipse cx="14" cy="16" rx="10" ry="3.5" fill="#5DCAA5" opacity="0.4"/>
+        <ellipse cx="24" cy="24" rx="10" ry="3.5" fill="#5DCAA5"/>
+        <ellipse cx="34" cy="32" rx="10" ry="3.5" fill="#5DCAA5" opacity="0.4"/>
+      </svg>
+      <div>
+        <div class="brand-name">Salvo</div>
+        <div class="brand-env">local · main</div>
+      </div>
+    </div>
+
+    <div class="nav-section-label">Workspace</div>
+    <a class="nav-item" href="dashboard.html"><i class="ti ti-layout-dashboard"></i>Dashboard</a>
+    <a class="nav-item" href="incidents.html"><i class="ti ti-alert-circle"></i>Incidents</a>
+    <a class="nav-item" href="memory.html"><i class="ti ti-database"></i>Memory</a>
+
+    <div class="nav-section-label" style="margin-top: 24px;">Configure</div>
+    <a class="nav-item active" href="connectors.html"><i class="ti ti-plug"></i>Connectors</a>
+    <a class="nav-item" href="settings.html"><i class="ti ti-settings"></i>Settings</a>
+
+    <div class="nav-spacer"></div>
+    <div class="nav-footer"><span class="status-dot" id="ws-dot"></span><span id="ws-status">WebSocket connected</span></div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1>Connectors</h1>
+        <p>Integrate Salvo with the tools your team already uses</p>
+      </div>
+      <div class="topbar-right">
+        <span class="clock" id="clock">14:23:42</span>
+        <div class="live-pill"><span class="pulse"></span>Live</div>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- summary -->
+      <div class="panel conn-summary">
+        <div class="cs on"><span class="n">5</span><span class="l">connected</span></div>
+        <div class="cs"><span class="n">4</span><span class="l">available</span></div>
+        <div class="cs"><span class="n">1</span><span class="l">coming soon</span></div>
+      </div>
+
+      <!-- search + filter -->
+      <div class="panel search-bar">
+        <i class="ti ti-search"></i>
+        <input class="search-input" type="text" placeholder="Search connectors by name, category, or vendor...">
+        <div class="filter-tabs">
+          <span class="filter-chip active">all</span>
+          <span class="filter-chip">connected</span>
+          <span class="filter-chip">available</span>
+        </div>
+      </div>
+
+      <!-- DATA PLATFORMS -->
+      <div class="section">
+        <div class="section-label">Data platforms</div>
+        <div class="connectors-grid">
+
+          <div class="connector-card is-connected">
+            <div class="connector-icon databricks"><i class="ti ti-brand-databricks"></i></div>
+            <div class="connector-info">
+              <div class="connector-name">Databricks</div>
+              <div class="connector-desc">Capture Jobs failures and apply auto-fixes</div>
+            </div>
+            <div class="connector-action">
+              <span class="status-pill connected">connected</span>
+              <button class="btn">Configure</button>
+            </div>
+          </div>
+
+          <div class="connector-card">
+            <div class="connector-icon unity"><i class="ti ti-database-cog"></i></div>
+            <div class="connector-info">
+              <div class="connector-name">Unity Catalog</div>
+              <div class="connector-desc">Lineage-aware reasoning across tables</div>
+            </div>
+            <div class="connector-action">
+              <span class="status-pill coming-soon">coming soon</span>
+              <button class="btn btn-disabled">Notify me</button>
+            </div>
+          </div>
+
+          <div class="connector-card">
+            <div class="connector-icon snowflake"><i class="ti ti-snowflake"></i></div>
+            <div class="connector-info">
+              <div class="connector-name">Snowflake</div>
+              <div class="connector-desc">Snowpipe and task failure capture</div>
+            </div>
+            <div class="connector-action">
+              <span class="status-pill disconnected">not connected</span>
+              <button class="btn">Connect</button>
+            </div>
+          </div>
+
+          <div class="connector-card">
+            <div class="connector-icon dbt"><i class="ti ti-circle-dotted"></i></div>
+            <div class="connector-info">
+              <div class="connector-name">dbt Cloud</div>
+              <div class="connector-desc">Capture test and build failures</div>
+            </div>
+            <div class="connector-action">
+              <span class="status-pill disconnected">not connected</span>
+              <button class="btn">Connect</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ORCHESTRATION -->
+      <div class="section">
+        <div class="section-label">Orchestration</div>
+        <div class="connectors-grid">
+
+          <div class="connector-card">
+            <div class="connector-icon airflow"><i class="ti ti-share-2"></i></div>
+            <div class="connector-info">
+              <div class="connector-name">Apache Airflow</div>
+              <div class="connector-desc">Task and DAG failure capture</div>
+            </div>
+            <div class="connector-action">
+              <span class="status-pill disconnected">not connected</span>
+              <button class="btn">Connect</button>
+            </div>
+          </div>
+
+          <div class="connector-card is-connected">
+            <div class="connector-icon github"><i class="ti ti-brand-github"></i></div>
+            <div class="connector-info">
+              <div class="connector-name">GitHub</div>
+              <div class="connector-desc">Generate PRs for proposed fixes</div>
+            </div>
+            <div class="connector-action">
+              <span class="status-pill connected">connected</span>
+              <button class="btn">Configure</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ALERTING & TICKETING -->
+      <div class="section">
+        <div class="section-label">Alerting and ticketing</div>
+        <div class="connectors-grid">
+
+          <div class="connector-card is-connected">
+            <div class="connector-icon slack"><i class="ti ti-brand-slack"></i></div>
+            <div class="connector-info">
+              <div class="connector-name">Slack</div>
+              <div class="connector-desc">Notify channels on incident resolution</div>
+            </div>
+            <div class="connector-action">
+              <span class="status-pill connected">connected</span>
+              <button class="btn">Configure</button>
+            </div>
+          </div>
+
+          <div class="connector-card is-connected">
+            <div class="connector-icon pagerduty"><i class="ti ti-bell"></i></div>
+            <div class="connector-info">
+              <div class="connector-name">PagerDuty</div>
+              <div class="connector-desc">Escalate high-risk incidents to on-call</div>
+            </div>
+            <div class="connector-action">
+              <span class="status-pill connected">connected</span>
+              <button class="btn">Configure</button>
+            </div>
+          </div>
+
+          <div class="connector-card">
+            <div class="connector-icon jira"><i class="ti ti-ticket"></i></div>
+            <div class="connector-info">
+              <div class="connector-name">Jira</div>
+              <div class="connector-desc">Create tickets for manual review queue</div>
+            </div>
+            <div class="connector-action">
+              <span class="status-pill disconnected">not connected</span>
+              <button class="btn">Connect</button>
+            </div>
+          </div>
+
+          <div class="connector-card">
+            <div class="connector-icon datadog"><i class="ti ti-chart-area-line"></i></div>
+            <div class="connector-info">
+              <div class="connector-name">Datadog</div>
+              <div class="connector-desc">Ingest existing alerts as incidents</div>
+            </div>
+            <div class="connector-action">
+              <span class="status-pill disconnected">not connected</span>
+              <button class="btn">Connect</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script>
+  (function () {
+    const el = document.getElementById('clock');
+    function tick() {
+      const d = new Date();
+      el.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()]
+        .map(n => String(n).padStart(2, '0')).join(':');
+    }
+    tick(); setInterval(tick, 1000);
+  })();
+
+  // filter chips
+  const chips = document.querySelectorAll('.filter-chip');
+  const cards = document.querySelectorAll('.connector-card');
+  chips.forEach(chip => chip.addEventListener('click', () => {
+    chips.forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    const f = chip.textContent.trim();
+    cards.forEach(card => {
+      const connected = card.classList.contains('is-connected');
+      const comingSoon = !!card.querySelector('.coming-soon');
+      let show = true;
+      if (f === 'connected') show = connected;
+      else if (f === 'available') show = !connected && !comingSoon;
+      card.style.display = show ? '' : 'none';
+    });
+    // hide empty sections
+    document.querySelectorAll('.section').forEach(sec => {
+      const any = [...sec.querySelectorAll('.connector-card')].some(c => c.style.display !== 'none');
+      sec.style.display = any ? '' : 'none';
+    });
+  }));
+</script>
+<script src="live.js"></script>
+</body>
+</html>
